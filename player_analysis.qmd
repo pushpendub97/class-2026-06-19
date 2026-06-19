@@ -1,0 +1,140 @@
+---
+title: "2026 FIFA World Cup Player Analysis"
+subtitle: "An Analysis of Ages, Birth Months, and Position Distributions"
+author: "Pushpendu Biswas, assisted by Antigravity AI"
+date: "`r Sys.Date()`"
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: true
+    embed-resources: true
+    html-math-method: katex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 5,
+  fig.align = "center"
+)
+
+library(ggplot2)
+library(dplyr)
+library(lubridate)
+library(scales)
+
+# Read the scraped player roster data
+df <- read.csv("world_cup_2026_players.csv")
+```
+
+## Introduction
+
+This report analyzes the player squads for the **2026 FIFA World Cup** using data scraped from Wikipedia. The dataset contains **`r nrow(df)` players** representing the **48 national teams** competing in the tournament.
+
+We explore two main characteristics of the player roster:
+1. The **distribution of birth months** to check for potential relative age effects (where players born early in the selection year are overrepresented).
+2. The **age distribution by position** using a box-and-whisker (candle) plot to compare goalkeepers, defenders, midfielders, and forwards.
+
+---
+
+## 1. Distribution of Players by Birth Month
+
+Here, we extract the birth month of each player from their date of birth and plot the total count for each month.
+
+```{r birth-month-plot}
+# Extract month names from birth dates
+df_months <- df %>%
+  mutate(
+    BirthDate = as.Date(DateOfBirth),
+    BirthMonth = month(BirthDate, label = TRUE, abbr = FALSE)
+  ) %>%
+  filter(!is.na(BirthMonth))
+
+# Plot the distribution
+ggplot(df_months, aes(x = BirthMonth)) +
+  geom_bar(fill = "#34495e", color = "#2c3e50", alpha = 0.85, width = 0.7) +
+  geom_text(stat = "count", aes(label = after_stat(count)), vjust = -0.5, size = 3.5, color = "#2c3e50", fontface = "bold") +
+  theme_minimal(base_family = "sans") +
+  labs(
+    title = "Player Distribution by Birth Month",
+    subtitle = "2026 FIFA World Cup Squads",
+    x = "Month of Birth",
+    y = "Number of Players"
+  ) +
+  theme(
+    plot.title = element_text(face = "bold", size = 15, color = "#2c3e50", margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 11, color = "#7f8c8d", margin = margin(b = 15)),
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 11, color = "#2c3e50"),
+    axis.text.y = element_text(size = 10),
+    axis.title = element_text(face = "bold", size = 12, color = "#2c3e50"),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+### Insights
+- The distribution shows the counts of player birth months. In youth sports development, players born in the first quarter of the year (January–March) often enjoy competitive advantages in selection due to physical maturity, a phenomenon known as the **Relative Age Effect (RAE)**. We can observe if this trend persists at the elite senior level of the FIFA World Cup.
+
+---
+
+## 2. Age Distribution by Position (Candle Plot)
+
+To view the age distribution across player positions (Goalkeeper, Defender, Midfielder, Forward), we construct a box-and-whisker (candle) plot. The candle body represents the middle 50% of ages (25th to 75th percentile), the center line shows the median age, and the wicks extend to show the age range, with outliers shown as points.
+
+```{r candle-plot}
+# Style the plot with custom colors for each position
+position_colors <- c(
+  "GK" = "#f1c40f", # Goalkeepers (Yellow)
+  "DF" = "#2980b9", # Defenders (Blue)
+  "MF" = "#27ae60", # Midfielders (Green)
+  "FW" = "#e74c3c"  # Forwards (Red)
+)
+
+ggplot(df, aes(x = Position, y = Age, fill = Position)) +
+  geom_boxplot(
+    width = 0.4,
+    color = "#2c3e50",
+    outlier.color = "#c0392b",
+    outlier.shape = 16,
+    outlier.size = 2,
+    alpha = 0.8
+  ) +
+  stat_summary(
+    fun = mean,
+    geom = "point",
+    shape = 23,
+    size = 3,
+    fill = "white",
+    color = "#2c3e50"
+  ) +
+  scale_fill_manual(values = position_colors) +
+  theme_minimal(base_family = "sans") +
+  labs(
+    title = "Age Distribution by Position (Candle Plot)",
+    subtitle = "Box-and-whisker plot comparing age distribution. White diamond represents mean age.",
+    x = "Tactical Position",
+    y = "Age (Years)"
+  ) +
+  theme(
+    plot.title = element_text(face = "bold", size = 15, color = "#2c3e50", margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 11, color = "#7f8c8d", margin = margin(b = 15)),
+    axis.text = element_text(size = 11, color = "#2c3e50"),
+    axis.title = element_text(face = "bold", size = 12, color = "#2c3e50"),
+    legend.position = "none",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+### Insights
+- **Goalkeepers (GK)** typically have a wider and older age distribution, as experience is crucial for this position and career longevity is higher.
+- **Forwards (FW)** and **Midfielders (MF)** tend to have lower median ages due to the high physical demand, sprinting, and stamina requirements of these roles.
